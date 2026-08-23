@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grammar & Vocabulary Challenge Quiz</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --primary-color: #007bff;
+            --primary-hover: #0056b3;
+            --danger-color: #dc3545;
+            --success-color: #28a745;
+            --border-color: #ced4da;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 700px;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 15px;
+        }
+
+        .timer {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            background: #e7f1ff;
+            padding: 8px 15px;
+            border-radius: 20px;
+        }
+
+        .timer.warning {
+            color: var(--danger-color);
+            background: #f8d7da;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .question-number {
+            font-size: 0.9rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .subtitle-text {
+            font-size: 1rem;
+            color: #555555;
+            font-style: italic;
+            margin-bottom: 20px;
+            background: #f9f9f9;
+            padding: 10px;
+            border-left: 4px solid var(--primary-color);
+            border-radius: 4px;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 20px 0;
+        }
+
+        .options-list li {
+            margin-bottom: 10px;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 12px 15px;
+            background-color: #ffffff;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #f1f3f5;
+            border-color: var(--primary-color);
+        }
+
+        .option-btn.correct {
+            background-color: #d4edda !important;
+            border-color: var(--success-color) !important;
+            color: #155724;
+        }
+
+        .option-btn.incorrect {
+            background-color: #f8d7da !important;
+            border-color: var(--danger-color) !important;
+            color: #721c24;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        .btn-submit {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        .btn-submit:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .feedback {
+            margin-top: 15px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .score-container {
+            text-align: center;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz-screen">
+        <div class="header-info">
+            <span class="question-number" id="q-number">Question 1 of 25</span>
+            <div class="timer" id="timer">60s</div>
+        </div>
+        
+        <div class="question-text" id="q-text">Loading question...</div>
+        <div class="subtitle-text" id="q-subtitle">Legenda em português...</div>
+
+        <div id="multiple-choice-section">
+            <ul class="options-list" id="options-list">
+                <!-- Options injected via JS -->
+            </ul>
+        </div>
+
+        <div id="text-input-section" class="hidden">
+            <div class="input-group">
+                <input type="text" id="user-answer-input" placeholder="Type your answer here (Digite sua resposta)...">
+            </div>
+            <button class="btn-submit" onclick="checkTextAnswer()">Submit Answer / Enviar</button>
+        </div>
+
+        <div class="feedback" id="feedback-msg"></div>
+    </div>
+
+    <div id="score-screen" class="score-container hidden">
+        <h2>Quiz Completed! / Quiz Concluído!</h2>
+        <p id="final-score-text" style="font-size: 1.2rem; margin: 20px 0;"></p>
+        <button class="btn-submit" onclick="restartQuiz()">Restart Quiz / Reiniciar</button>
+    </div>
+</div>
+
+<script>
+    // Configuração de Áudio (Web Audio API para efeitos sonoros automáticos)
+    let audioCtx = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    function playBeep(frequency, duration, type = 'sine') {
+        try {
+            initAudio();
+            if(audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.value = frequency;
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) {
+            console.log("Audio not allowed yet");
+        }
+    }
+
+    function playTickSound() {
+        playBeep(800, 0.1, 'triangle');
+    }
+
+    function playBuzzerSound() {
+        playBeep(150, 0.6, 'sawtooth');
+    }
+
+    // 25 Questões extraídas das Unidades 87 e 89
+    const questions = [
+        // Múltipla Escolha (1-10)
+        {
+            type: "mc",
+            question: "Look at the picture: The ticket costs $11.00, but she only has $10.00. Choose the correct sentence:",
+            subtitle: "Observe a imagem: O ingresso custa $11,00, mas ela só tem $10,00. Escolha a frase correta:",
+            options: ["She has enough money.", "She doesn't have enough money.", "She has too much money."],
+            correct: 1
+        },
+        {
+            type: "mc",
+            question: "Look at the picture: The boy cannot reach the shelf because he is short. Choose the correct sentence:",
+            subtitle: "Observe a imagem: O menino não alcança a prateleira porque ele é baixo. Escolha a frase correta:",
+            options: ["He is tall enough.", "He isn't tall enough.", "He is enough tall."],
+            correct: 1
+        },
+        {
+            type: "mc",
+            question: "Complete the question: 'Is there ________ salt in the soup?' 'Yes, it's fine.'",
+            subtitle: "Complete a pergunta: 'Tem sal suficiente na sopa?' 'Sim, está ótima.'",
+            options: ["enough salt", "salt enough", "too enough salt"],
+            correct: 0
+        },
+        {
+            type: "mc",
+            question: "Complete the sentence: 'Can you hear the radio? Is it ________ for you?'",
+            subtitle: "Complete a frase: 'Você consegue ouvir o rádio? Está alto o suficiente para você?'",
+            options: ["enough loud", "loud enough", "too loud enough"],
+            correct: 1
+        },
+        {
+            type: "mc",
+            question: "Look at Box A and Box B. Box A is smaller than Box B. How do we say this using 'as...as'?",
+            subtitle: "Olhe para a Caixa A e a Caixa B. A Caixa A é menor que a B. Como dizemos isso usando 'as...as'?",
+            options: ["Box A is as big as Box B.", "Box A isn't as big as Box B.", "Box A is bigger as Box B."],
+            correct: 1
+        },
+        {
+            type: "mc",
+            question: "Rome is not as old as Athens. What does this mean?",
+            subtitle: "Roma não é tão velha quanto Atenas. O que isso significa?",
+            options: ["Athens is older.", "Rome is older.", "They are the same age."],
+            correct: 0
+        },
+        {
+            type: "mc",
+            question: "Choose the correct word: 'Athens is older ________ Rome.'",
+            subtitle: "Escolha a palavra correta: 'Atenas é mais velha do que Roma.'",
+            options: ["as", "than", "that"],
+            correct: 1
+        },
+        {
+            type: "mc",
+            question: "Julia is 24 and Andy is 24. How do we compare their ages?",
+            subtitle: "Julia tem 24 anos e Andy tem 24. Como comparamos as idades deles?",
+            options: ["Andy is older than Julia.", "Andy is the same age as Julia.", "Andy isn't as old as Julia."],
+            correct: 1
+        },
+        {
+            type: "mc",
+            question: "Where does 'enough' go when used with a noun?",
+            subtitle: "Onde a palavra 'enough' fica quando usada com um substantivo?",
+            options: ["After the noun", "Before the noun", "At the end of the sentence"],
+            correct: 1
+        },
+        {
+            type: "mc",
+            question: "Where does 'enough' go when used with an adjective?",
+            subtitle: "Onde a palavra 'enough' fica quando usada com um adjetivo?",
+            options: ["Before the adjective", "After the adjective", "Inside the adjective"],
+            correct: 1
+        },
+
+        // Preenchimento de Lacunas (11-25)
+        {
+            type: "text",
+            question: "Look at the picture of people waiting: 'There aren't ________ chairs for everybody to sit down.'",
+            subtitle: "Observe a imagem das pessoas esperando: 'Não há cadeiras suficientes para todo mundo se sentar.'",
+            correct: "enough chairs"
+        },
+        {
+            type: "text",
+            question: "Complete: 'I don't have ________ to buy a new car.' (money)",
+            subtitle: "Complete: 'Eu não tenho dinheiro suficiente para comprar um carro novo.'",
+            correct: "enough money"
+        },
+        {
+            type: "text",
+            question: "Complete with as...as: 'My bedroom isn't ________ my sister's room.' (big)",
+            subtitle: "Complete com as...as: 'Meu quarto não é tão grande quanto o da minha irmã.'",
+            correct: "as big as"
+        },
+        {
+            type: "text",
+            question: "Complete using the correct comparative word (as or than): 'I don't watch TV as much ________ you.'",
+            subtitle: "Complete usando a palavra comparativa correta (as ou than): 'Eu não assisto TV tanto quanto você.'",
+            correct: "as"
+        },
+        {
+            type: "text",
+            question: "Complete the sentence with an adjective + enough: 'This house isn't ________ for a large family.' (big)",
+            subtitle: "Complete a frase com adjetivo + enough: 'Esta casa não é grande o suficiente para uma família grande.'",
+            correct: "big enough"
+        },
+        {
+            type: "text",
+            question: "Write the correct phrase: 'The Grand Hotel isn't ________ the Western.' (expensive)",
+            subtitle: "Escreva a frase correta: 'O Grand Hotel não é tão caro quanto o Western.'",
+            correct: "as expensive as"
+        },
+        {
+            type: "text",
+            question: "Complete: 'We wanted to play football, but we didn't have ________ players.'",
+            subtitle: "Complete: 'Nós queríamos jogar futebol, mas não tínhamos jogadores suficientes.'",
+            correct: "enough players"
+        },
+        {
+            type: "text",
+            question: "Complete: 'This knife isn't ________ to cut tomatoes.' (sharp)",
+            subtitle: "Complete: 'Esta faca não está afiada o suficiente para cortar tomates.'",
+            correct: "sharp enough"
+        },
+        {
+            type: "text",
+            question: "Complete the sentence about frequency: 'I don't play soccer ________ you.' (often)",
+            subtitle: "Complete a frase sobre frequência: 'Eu não jogo futebol tão frequentemente quanto você.'",
+            correct: "as often as"
+        },
+        {
+            type: "text",
+            question: "Complete: 'Is your English ________ to have a conversation?' (good)",
+            subtitle: "Complete: 'Seu inglês é bom o suficiente para ter uma conversa?'",
+            correct: "good enough"
+        },
+        {
+            type: "text",
+            question: "Fill in with the correct comparison structure: 'Tennis isn't ________ soccer.' (popular)",
+            subtitle: "Preencha com a estrutura de comparação correta: 'Tênis não é tão popular quanto futebol.'",
+            correct: "as popular as"
+        },
+        {
+            type: "text",
+            question: "Complete: 'The water wasn't ________ for swimming.' (warm)",
+            subtitle: "Complete: 'A água não estava quente o suficiente para nadar.'",
+            correct: "warm enough"
+        },
+        {
+            type: "text",
+            question: "Complete with the same ... as: 'My hair is ________ color as yours.'",
+            subtitle: "Complete com the same ... as: 'Meu cabelo é da mesma cor que o seu.'",
+            correct: "the same"
+        },
+        {
+            type: "text",
+            question: "Complete: 'He can't reach the shelf because he isn't ________.' (tall)",
+            subtitle: "Complete: 'Ele não consegue alcançar a prateleira porque não é alto o suficiente.'",
+            correct: "tall enough"
+        },
+        {
+            type: "text",
+            question: "Look at the picture of weights: 'Weight B is ________ weight A and C.' (heavy)",
+            subtitle: "Olhe para a imagem dos pesos: 'O peso B é mais pesado que o A e o C.'",
+            correct: "heavier than"
+        }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let timeLeft = 60;
+    let timerInterval = null;
+
+    const qNumberEl = document.getElementById("q-number");
+    const timerEl = document.getElementById("timer");
+    const qTextEl = document.getElementById("q-text");
+    const qSubtitleEl = document.getElementById("q-subtitle");
+    const mcSection = document.getElementById("multiple-choice-section");
+    const textSection = document.getElementById("text-input-section");
+    const optionsListEl = document.getElementById("options-list");
+    const userInputEl = document.getElementById("user-answer-input");
+    const feedbackEl = document.getElementById("feedback-msg");
+    const quizScreen = document.getElementById("quiz-screen");
+    const scoreScreen = document.getElementById("score-screen");
+    const finalScoreText = document.getElementById("final-score-text");
+
+    function startQuiz() {
+        currentQuestion = 0;
+        score = 0;
+        quizScreen.classList.remove("hidden");
+        scoreScreen.classList.add("hidden");
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        clearInterval(timerInterval);
+        timeLeft = 60;
+        timerEl.textContent = timeLeft + "s";
+        timerEl.classList.remove("warning");
+        feedbackEl.textContent = "";
+        userInputEl.value = "";
+
+        if (currentQuestion >= questions.length) {
+            endQuiz();
+            return;
+        }
+
+        const q = questions[currentQuestion];
+        qNumberEl.textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+        qTextEl.textContent = q.question;
+        qSubtitleEl.textContent = q.subtitle;
+
+        if (q.type === "mc") {
+            mcSection.classList.remove("hidden");
+            textSection.classList.add("hidden");
+            optionsListEl.innerHTML = "";
+            q.options.forEach((opt, index) => {
+                const li = document.createElement("li");
+                const btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.textContent = opt;
+                btn.onclick = () => checkMcAnswer(index);
+                li.appendChild(btn);
+                optionsListEl.appendChild(li);
+            });
+        } else {
+            mcSection.classList.add("hidden");
+            textSection.classList.remove("hidden");
+            userInputEl.focus();
+        }
+
+        startTimer();
+    }
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerEl.textContent = timeLeft + "s";
+
+            if (timeLeft <= 10 && timeLeft > 0) {
+                timerEl.classList.add("warning");
+                playTickSound(); // Toca som de alerta nos últimos 10 segundos
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                timerEl.classList.remove("warning");
+                playBuzzerSound(); // Toca som quando acaba o tempo
+                feedbackEl.style.color = "var(--danger-color)";
+                feedbackEl.textContent = "Time's up! / O tempo acabou!";
+                disableAllInputs();
+                setTimeout(nextQuestion, 2000);
+            }
+        }, 1000);
+    }
+
+    function checkMcAnswer(selectedIndex) {
+        clearInterval(timerInterval);
+        const q = questions[currentQuestion];
+        const buttons = optionsListEl.getElementsByTagName("button");
+
+        for (let i = 0; i < buttons.length; i++) {
+            buttons[i].disabled = true;
+            if (i === q.correct) {
+                buttons[i].classList.add("correct");
+            } else if (i === selectedIndex) {
+                buttons[i].classList.add("incorrect");
+            }
+        }
+
+        if (selectedIndex === q.correct) {
+            score++;
+            feedbackEl.style.color = "var(--success-color)";
+            feedbackEl.textContent = "Correct! / Correto!";
+        } else {
+            feedbackEl.style.color = "var(--danger-color)";
+            feedbackEl.textContent = "Incorrect! / Incorreto!";
+        }
+
+        setTimeout(nextQuestion, 2000);
+    }
+
+    function checkTextAnswer() {
+        clearInterval(timerInterval);
+        const q = questions[currentQuestion];
+        const userVal = userInputEl.value.trim().toLowerCase();
+        const correctVal = q.correct.toLowerCase();
+
+        userInputEl.disabled = true;
+
+        if (userVal === correctVal) {
+            score++;
+            feedbackEl.style.color = "var(--success-color)";
+            feedbackEl.textContent = "Correct! / Correto!";
+        } else {
+            feedbackEl.style.color = "var(--danger-color)";
+            feedbackEl.textContent = `Incorrect! Correct answer: "${q.correct}" / Incorreto! Resposta correta: "${q.correct}"`;
+        }
+
+        setTimeout(nextQuestion, 2500);
+    }
+
+    function disableAllInputs() {
+        const buttons = optionsListEl.getElementsByTagName("button");
+        for (let btn of buttons) btn.disabled = true;
+        userInputEl.disabled = true;
+    }
+
+    function nextQuestion() {
+        currentQuestion++;
+        loadQuestion();
+    }
+
+    function endQuiz() {
+        quizScreen.classList.add("hidden");
+        scoreScreen.classList.remove("hidden");
+        finalScoreText.textContent = `You scored ${score} out of ${questions.length} questions! (${Math.round((score/questions.length)*100)}%)`;
+    }
+
+    function restartQuiz() {
+        startQuiz();
+    }
+
+    // Iniciar automaticamente ao carregar
+    window.onload = startQuiz;
+</script>
+
+</body>
+</html>
